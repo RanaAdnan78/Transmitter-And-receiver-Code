@@ -1,0 +1,92 @@
+#include <esp_now.h>
+#include <WiFi.h>
+
+#define IN1 27
+#define IN2 26
+#define IN3 25
+#define IN4 33
+#define ENA 14
+#define ENB 13
+
+#define MAX_SPEED  255
+#define TURN_SPEED 200
+#define MIN_SPEED  150
+
+typedef struct {
+  int x;
+  int y;
+} SensorData;
+
+SensorData data;
+
+void setSpeed(int a, int b) {
+  ledcWrite(ENA, a);
+  ledcWrite(ENB, b);
+}
+
+void forward(int sp) {
+  digitalWrite(IN1, HIGH); digitalWrite(IN2, LOW);
+  digitalWrite(IN3, HIGH); digitalWrite(IN4, LOW);
+  setSpeed(sp, sp);
+}
+
+void backward(int sp) {
+  digitalWrite(IN1, LOW);  digitalWrite(IN2, HIGH);
+  digitalWrite(IN3, LOW);  digitalWrite(IN4, HIGH);
+  setSpeed(sp, sp);
+}
+
+void turnLeft() {
+  digitalWrite(IN1, LOW);  digitalWrite(IN2, HIGH);
+  digitalWrite(IN3, HIGH); digitalWrite(IN4, LOW);
+  setSpeed(TURN_SPEED, TURN_SPEED);
+}
+
+void turnRight() {
+  digitalWrite(IN1, HIGH); digitalWrite(IN2, LOW);
+  digitalWrite(IN3, LOW);  digitalWrite(IN4, HIGH);
+  setSpeed(TURN_SPEED, TURN_SPEED);
+}
+
+void stopCar() {
+  digitalWrite(IN1, LOW); digitalWrite(IN2, LOW);
+  digitalWrite(IN3, LOW); digitalWrite(IN4, LOW);
+  setSpeed(0, 0);
+}
+
+int calcSpeed(int val) {
+  int v = abs(val);
+  if (v <= 10) return MIN_SPEED;
+  if (v >= 16) return MAX_SPEED;
+  return map(v, 10, 16, MIN_SPEED, MAX_SPEED);
+}
+
+void OnDataRecv(const esp_now_recv_info_t *info,
+                const uint8_t *inData, int len) {
+  memcpy(&data, inData, sizeof(data));
+  Serial.print("X:"); Serial.print(data.x);
+  Serial.print(" Y:"); Serial.println(data.y);
+
+  int sp = calcSpeed(max(abs(data.x), abs(data.y)));
+
+  if      (data.y >  10) forward(sp);
+  else if (data.y < -10) backward(sp);
+  else if (data.x >  10) turnRight();
+  else if (data.x < -10) turnLeft();
+  else                   stopCar();
+}
+
+void setup() {
+  Serial.begin(115200);
+  pinMode(IN1, OUTPUT); pinMode(IN2, OUTPUT);
+  pinMode(IN3, OUTPUT); pinMode(IN4, OUTPUT);
+  ledcAttach(ENA, 1000, 8);
+  ledcAttach(ENB, 1000, 8);
+  stopCar();
+  WiFi.mode(WIFI_STA);
+  esp_now_init();
+  esp_now_register_recv_cb(OnDataRecv);
+  Serial.println("Car Ready!");
+}
+
+void loop() {}

@@ -1,0 +1,22 @@
+#include <WiFi.h>
+
+void setup() {
+  Serial.begin(115200);
+  delay(1000);
+  WiFi.mode(WIFI_STA);
+  WiFi.begin();
+  delay(500);
+  Serial.print("MAC: ");
+  Serial.println(WiFi.macAddress());
+}
+
+void loop() {}
+
+/*
+ * INSTRUCTIONS:
+ * 1. Upload this sketch to your ESP32 board.
+ * 2. After the upload is complete, open the Serial Monitor in your IDE.
+ * 3. Set the baud rate to 115200.
+ * 4. Press the "EN" or "RESET" button on your ESP32 if you don't see the output.
+ * 5. Copy the MAC address displayed (e.g., AA:BB:CC:DD:EE:FF).
+ */
